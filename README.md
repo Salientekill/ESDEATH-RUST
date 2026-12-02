@@ -1,23 +1,37 @@
-# ❄️ ESDEATH BOT
-
 <div align="center">
 
-  <p align="center">
-    <a href="https://wa.me/554892464002"><img title="Autor" src="https://img.shields.io/badge/Autor-LotusDev-red.svg?style=for-the-badge&logo=github" /></a>
-    <img src="https://img.shields.io/badge/Feito%20em-Rust-orange.svg?style=for-the-badge&logo=rust" alt="Rust" />
-    <a href="https://github.com/Salientekill/ESDEATH-RUST/releases/latest"><img src="https://img.shields.io/github/v/release/Salientekill/ESDEATH-RUST?style=for-the-badge&label=Vers%C3%A3o&color=blue" alt="Versão" /></a>
-    <img src="https://img.shields.io/badge/Comandos-490%2B-purple.svg?style=for-the-badge" alt="Comandos" />
-  </p>
+<a href="https://esdeathbot.vip/comandos/"><img src="https://esdeathbot.vip/comandos/banner.jpg" alt="ESDEATH BOT — tudo o que o bot faz no seu grupo" width="100%" /></a>
 
-  ### O sistema completo para o seu grupo no WhatsApp
+# ❄️ ESDEATH BOT
 
-  *Proteção de verdade, diversão que prende a galera e controle total, até pelo navegador.*
+### O sistema completo para o seu grupo no WhatsApp
 
-  > 🚨 **BOT PAGO** — precisa de chave de acesso. [Fale comigo](#-suporte-e-comunidade) para adquirir.
+*Proteção de verdade, diversão que prende a galera e controle total — até pelo navegador.*
+
+<p align="center">
+  <a href="https://wa.me/554892464002"><img src="https://img.shields.io/badge/Autor-LotusDev-FF5A6A?style=for-the-badge&logo=github&logoColor=white" alt="Autor" /></a>
+  <img src="https://img.shields.io/badge/Feito%20em-Rust-E0652C?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
+  <a href="https://github.com/Salientekill/ESDEATH-RUST/releases/latest"><img src="https://img.shields.io/github/v/release/Salientekill/ESDEATH-RUST?style=for-the-badge&label=Vers%C3%A3o&color=3FB6FF" alt="Versão" /></a>
+  <img src="https://img.shields.io/badge/Comandos-510%2B-9C6BFF?style=for-the-badge" alt="Comandos" />
+</p>
+
+<p align="center">
+  <a href="https://wa.me/554892464002?text=Quero%20uma%20chave%20do%20ESDEATH"><img src="https://img.shields.io/badge/QUERO%20UMA%20CHAVE-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Quero uma chave" /></a>
+  &nbsp;
+  <a href="https://esdeathbot.vip/comandos/"><img src="https://img.shields.io/badge/Ver%20todos%20os%20comandos-0B1727?style=for-the-badge&logoColor=white" alt="Ver todos os comandos" /></a>
+</p>
+
+> 🚨 **Bot pago** — funciona com **chave de acesso**. Toque em **QUERO UMA CHAVE**: eu te explico os planos e já deixo tudo rodando no seu grupo.
 
 </div>
 
 ---
+
+<div align="center">
+
+🛡️ **20+ proteções** &nbsp;·&nbsp; 🎮 **100 jogos + RPG + fazenda** &nbsp;·&nbsp; 🎛️ **painel no navegador** &nbsp;·&nbsp; 💰 **economia com banco e cassino**
+
+</div>
 
 ## 👋 Por que o ESDEATH?
 
@@ -52,15 +66,15 @@ Gerencie seus bots **pelo celular ou pelo computador**, sem digitar comando:
 - 💰 **Economia**: ajuste a economia, as conquistas, os comandos de gold e os cooldowns.
 - 🔐 **Seguro**: entra com a sua chave de acesso, com senha opcional, e cada ação fica registrada.
 
-> O dono do bot ativa com `!painel` e acessa **[sungbot.vip/painel](https://sungbot.vip/painel)**.
+> O dono do bot ativa com `!painel` e acessa **[esdeathbot.vip/painel](https://esdeathbot.vip/painel)**.
 
 ---
 
 ## ⚙️ Central de Ativações (`!ativacoes`)
 
-Um menu numerado que reúne tudo o que o grupo pode ligar ou desligar.
+Um menu numerado que reúne tudo o que o grupo pode ligar ou desligar — **toque em cada bloco** para ver a lista.
 
-<details open>
+<details>
 <summary><b>🎯 Modos do bot</b></summary>
 
 | Modo | O que faz |
@@ -73,7 +87,7 @@ Um menu numerado que reúne tudo o que o grupo pode ligar ou desligar.
 
 </details>
 
-<details open>
+<details>
 <summary><b>🛡️ Proteções (cada uma com o seu botão)</b></summary>
 
 | Proteção | O que bloqueia |
@@ -101,7 +115,7 @@ limite de advertências e regras configuráveis.
 
 </details>
 
-<details open>
+<details>
 <summary><b>👋 Entrada e convivência</b></summary>
 
 | Recurso | O que faz |
@@ -116,7 +130,7 @@ limite de advertências e regras configuráveis.
 
 </details>
 
-<details open>
+<details>
 <summary><b>🖼️ Mídia automática</b></summary>
 
 | Recurso | O que faz |
@@ -164,6 +178,7 @@ diárias** e **ranking**. Há proteção contra inflação e contra quem tenta f
 | 🕹️ **100 jogos** | Abrem dentro do próprio WhatsApp, sem instalar nada |
 | ⚔️ **RPG** | Classes, equipamentos, habilidades, chefes, PvP, missões, Torre Infinita e skins |
 | 🌾 **Colheita Feliz** | A sua fazenda, com plantação, animais, construções e loja |
+| 🃏 **ESDEATH Rush** | Jogo de cartas ao vivo na mesa, de 2 a 10 pessoas — com desconhecidos ou numa sala com os amigos |
 | 🎨 **Gartic** | Um desenha e o grupo adivinha (também valendo gold) |
 | 🧞 **Akinator** | O gênio adivinha o personagem |
 | ♟️ **Contra os amigos** | Damas, duelo, jogo da velha, pedra-papel-tesoura |
@@ -326,6 +341,12 @@ Não precisa enviar arquivo nem clonar nada: basta a imagem do servidor ter
 
 Quer o ESDEATH no seu grupo? **Me chama**: eu explico os planos e te ajudo a
 deixar tudo funcionando.
+
+<div align="center">
+
+<a href="https://wa.me/554892464002?text=Quero%20uma%20chave%20do%20ESDEATH"><img src="https://img.shields.io/badge/QUERO%20UMA%20CHAVE-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Quero uma chave" /></a>
+
+</div>
 
 ## 🤝 Suporte e Comunidade
 
