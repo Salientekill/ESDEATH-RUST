@@ -103,6 +103,9 @@ voltar_versao_se_preciso() {
 # $ESPERA: chamar com `$(...)` rodaria num subshell e a lista nunca cresceria.
 QUEDAS_RECENTES=""
 SAIDAS_LIMPAS=""
+# Saídas seguidas por outra cópia (75): a espera cresce 5 → 15 → 60 min. Fixa
+# em 5 min, duas cópias em pastas diferentes se derrubavam 12 vezes por hora.
+SEGUIDAS_OUTRA_COPIA=0
 ESPERA=1
 # $2 = "limpa" para saída pedida (0/130: !reiniciar, atualização). Ela não entra
 # no freio longo — reinício pedido não é queda — e só tem o freio curto antigo
@@ -630,14 +633,21 @@ while [ "$SHOULD_EXIT" = "0" ]; do
         break
     fi
 
+    [ "$EXIT_CODE" = "75" ] || SEGUIDAS_OUTRA_COPIA=0
     if [ "$TRAP_RESTART" = "1" ]; then
         TRAP_RESTART=0
         echo -e "\e[93m♻️  Reiniciando após Ctrl+C...\e[0m"
     elif [ "$EXIT_CODE" = "75" ]; then
         # Outra cópia do bot com o mesmo número (ou nesta pasta). Religar na hora
         # derrubava a outra, que derrubava esta: o vai-e-volta leva a ban.
-        echo -e "\e[91m⚠️  Outra cópia do bot está usando este número. Desligue-a. Tentando de novo em 5 min...\e[0m"
-        dormir 300
+        SEGUIDAS_OUTRA_COPIA=$(( SEGUIDAS_OUTRA_COPIA + 1 ))
+        case "$SEGUIDAS_OUTRA_COPIA" in
+            1) ESPERA=300 ;;
+            2) ESPERA=900 ;;
+            *) ESPERA=3600 ;;
+        esac
+        echo -e "\e[91m⚠️  Outra cópia do bot está usando este número. Desligue-a. Tentando de novo em $(( ESPERA / 60 )) min...\e[0m"
+        dormir "$ESPERA"
     elif [ "$EXIT_CODE" = "76" ]; then
         # Ban temporário: conectar durante o ban só piora. Espera o prazo do servidor.
         ESPERA_BAN=$(cat dados/.espera_ban 2>/dev/null || echo 3600)
