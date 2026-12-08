@@ -356,7 +356,7 @@ deixar tudo funcionando.
 <img src="https://img.shields.io/badge/Falar%20com%20o%20Lotus-WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Falar com o Lotus" />
 </a>
 &nbsp;
-<a href="https://chat.whatsapp.com/GTXYQ9ipObnKfHU1jMPLII">
+<a href="https://chat.whatsapp.com/BQlXUgWLqy46e9st9aTJm9">
 <img src="https://img.shields.io/badge/Grupo%20Oficial-WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Grupo Oficial" />
 </a>
 &nbsp;
@@ -367,7 +367,7 @@ deixar tudo funcionando.
 </div>
 
 - 📲 **Lotus (direto):** [+55 48 9246-4002](https://wa.me/554892464002)
-- 👥 **Grupo Oficial:** [chat.whatsapp.com/GTXYQ9ipObnKfHU1jMPLII](https://chat.whatsapp.com/GTXYQ9ipObnKfHU1jMPLII)
+- 👥 **Grupo Oficial:** [chat.whatsapp.com/BQlXUgWLqy46e9st9aTJm9](https://chat.whatsapp.com/BQlXUgWLqy46e9st9aTJm9)
 - 📢 **Canal de Novidades:** [whatsapp.com/channel/0029VbAZI331NCrdzldYyX24](https://whatsapp.com/channel/0029VbAZI331NCrdzldYyX24)
 
 ## 📜 Licença
