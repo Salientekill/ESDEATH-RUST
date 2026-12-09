@@ -328,6 +328,18 @@ if [ -n "$TARGET_TAG" ]; then
 fi
 
 CURRENT=$(cat "$SCRIPT_DIR/.version" 2>/dev/null || echo "nenhuma")
+# Sem `.version` (instalação copiada à mão, arquivo apagado), a versão vem do
+# próprio binário: `--version` existe desde muito antes do verificador (3.31),
+# e só uma resposta no formato dele vale.
+if [ "$CURRENT" = "nenhuma" ] && [ -x "$BIN" ]; then
+    _t=""; command -v timeout >/dev/null 2>&1 && _t="timeout 10"
+    _v=$($_t "$BIN" --version 2>/dev/null | sed -n 's/^ESDEATH BOT v\([0-9][0-9.]*\)$/\1/p' | head -1)
+    if [ -n "$_v" ]; then
+        CURRENT="v$_v"
+        printf '%s\n' "$CURRENT" > "$SCRIPT_DIR/.version"
+        echo "Versão lida do binário: $CURRENT (.version recriado)"
+    fi
+fi
 
 # Função: para o bot se estiver rodando (mata supervisor start.sh também)
 stop_bot() {
