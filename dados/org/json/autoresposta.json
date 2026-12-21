@@ -583,5 +583,16 @@
       "#linkgp#"
     ],
     "tipo": "texto"
+  },
+  {
+    "id": "d3847355",
+    "para": "120363161500776365@g.us",
+    "contenha": [
+      "Chaves"
+    ],
+    "enviar": [
+      "dados/autoresposta/audio/89b21535.ogg"
+    ],
+    "tipo": "audio"
   }
 ]
