@@ -480,7 +480,9 @@ if [ -f "$PID_FILE" ]; then
         if echo "$OLD_CMD" | grep -qE "esdeath-bot|start\.sh"; then
             echo "Fechando instancia anterior (PID $OLD_PID)..."
             kill "$OLD_PID" 2>/dev/null || true
-            for _ in $(seq 1 10); do
+            # O supervisor dá 15 s ao bot (stop_bot): menos que isso aqui o
+            # matava antes e deixava o bot sem dono, gravando.
+            for _ in $(seq 1 40); do
                 kill -0 "$OLD_PID" 2>/dev/null || break
                 sleep 0.5
             done
@@ -498,7 +500,10 @@ for BIN_PATTERN in "$DEV_BIN" "$PUB_BIN" "$PROF_BIN"; do
     if pgrep -f "$BIN_PATTERN" >/dev/null 2>&1; then
         echo "Fechando instancias orfas ($BIN_PATTERN)..."
         pkill -f "$BIN_PATTERN" 2>/dev/null || true
-        sleep 2
+        for _ in $(seq 1 30); do
+            pgrep -f "$BIN_PATTERN" >/dev/null 2>&1 || break
+            sleep 0.5
+        done
         pkill -9 -f "$BIN_PATTERN" 2>/dev/null || true
     fi
 done
@@ -509,8 +514,9 @@ if [ "${RESET_SESSAO:-}" = 1 ]; then
 fi
 
 # Garante que ^C/^Z estão mapeados pros sinais corretos
-# (alguns terminais/containers desbindam intr, deixando Ctrl+C sem efeito)
-stty intr ^C susp ^Z 2>/dev/null || true
+# (alguns terminais/containers desbindam intr, deixando Ctrl+C sem efeito).
+# -ixon: um Ctrl+S sem querer parava a saída e parecia que o bot tinha travado.
+stty intr ^C susp ^Z -ixon 2>/dev/null || true
 
 # Supervisor: reinicia em Ctrl+C, encerra em 2x Ctrl+C (<2s) ou Ctrl+Z
 BOT_PID=""
@@ -616,6 +622,9 @@ echo -e "\e[95m═════════════════════�
 while [ "$SHOULD_EXIT" = "0" ]; do
     echo -e "\e[32m🚀 ESDEATH BOT ESTÁ INICIANDO AGUARDE...\e[0m"
     LANCADA=$(cat "$SCRIPT_DIR/.version" 2>/dev/null || true)
+    # Ctrl+C durante a espera já teve efeito: deixado em 1, a próxima queda de
+    # verdade passava por reinício pedido e pulava a espera e o rollback.
+    TRAP_RESTART=0
     # Stdin do bot: /dev/tty quando interativo (pair code), /dev/null em
     # ambientes sem tty (container, systemd). Sem o fallback, processos em
     # background que tentam ler de /dev/tty recebem SIGTTIN e ficam parados —
@@ -628,6 +637,8 @@ while [ "$SHOULD_EXIT" = "0" ]; do
     BOT_PID=$!
     EXIT_CODE=0
     wait "$BOT_PID" 2>/dev/null || EXIT_CODE=$?
+    # O sistema reaproveita o número: um Ctrl+C na espera mataria outro programa.
+    BOT_PID=""
 
     if [ "$SHOULD_EXIT" = "1" ]; then
         break

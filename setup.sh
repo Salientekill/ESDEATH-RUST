@@ -4,6 +4,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PUBLIC_REPO="https://github.com/Salientekill/ESDEATH-RUST.git"
 
+# Versão opcional: `bash setup.sh v4.26`. Sem ela vem a mais nova, que pode ser
+# uma versão grande que a chave não libera.
+VERSAO=""
+if [ -n "${1:-}" ]; then
+    if [[ "$1" =~ ^[vV]?([0-9]+\.[0-9]+(\.[0-9]+)?)$ ]]; then
+        VERSAO="v${BASH_REMATCH[1]}"
+    else
+        echo "ERRO: versão inválida: $1 (exemplo: bash setup.sh v4.26)." >&2
+        exit 1
+    fi
+fi
+
 echo "========================================"
 echo "  ESDEATH BOT — Setup Inicial"
 echo "========================================"
@@ -70,9 +82,9 @@ fi
 echo "      OK."
 echo ""
 
-# ── 1. Baixa arquivos do repo público se faltarem ──────────────────────────
-if [ ! -f "$SCRIPT_DIR/esdeath/$BIN_MAQUINA" ]; then
-    echo "[1/5] Baixando arquivos do repo público..."
+# ── 1. Baixa arquivos do repo público se faltarem (ou se pediu uma versão) ──
+if [ -n "$VERSAO" ] || [ ! -f "$SCRIPT_DIR/esdeath/$BIN_MAQUINA" ]; then
+    echo "[1/5] Baixando arquivos do repo público${VERSAO:+ (versão $VERSAO)}..."
     # Na pasta do bot, não no /tmp: em painel o /tmp do container é pequeno e
     # o clone (~100 MB) estoura, como no atualizar.sh.
     TMPDIR=$(mktemp -d "$SCRIPT_DIR/.setup.XXXXXX")
@@ -80,17 +92,39 @@ if [ ! -f "$SCRIPT_DIR/esdeath/$BIN_MAQUINA" ]; then
     # na linha acima, e adiar deixaria o trap com `rm -rf` vazio se a variável
     # sumisse no caminho.
     trap "rm -rf -- $(printf %q "$TMPDIR")" EXIT
-    git clone --depth 1 "$PUBLIC_REPO" "$TMPDIR/pub" --quiet
+    RAMO=()
+    [ -n "$VERSAO" ] && RAMO=(--branch "$VERSAO")
+    if ! git clone --depth 1 ${RAMO[@]+"${RAMO[@]}"} "$PUBLIC_REPO" "$TMPDIR/pub" --quiet; then
+        echo "      ❌ Não consegui baixar${VERSAO:+ a $VERSAO: confira se essa versão existe} (a rede está ok?)."
+        exit 1
+    fi
+    # Já instalado, o bot atual confere a assinatura, como no atualizar.sh. Contra
+    # a versão PEDIDA, não a instalada: voltar para uma mais antiga é o uso daqui.
+    if [ -f "$SCRIPT_DIR/esdeath/$BIN_MAQUINA" ]; then
+        BAIXADA=$(tr -d '[:space:]' < "$TMPDIR/pub/.version" 2>/dev/null || true)
+        ATUAL=$(tr -d '[:space:]' < "$SCRIPT_DIR/.version" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1 || true)
+        # Antes da 3.31 ele não conhece --verificar e subiria o bot.
+        if [ -n "$ATUAL" ] && [ "$(printf '3.31\n%s\n' "$ATUAL" | sort -V | head -1)" != "3.31" ]; then
+            echo "      AVISO: a versão instalada ($ATUAL) não confere assinatura; seguindo sem conferir."
+        elif [ -z "$ATUAL" ] || [ "v${BAIXADA#v}" != "$VERSAO" ] \
+            || ! (cd "$SCRIPT_DIR" && "esdeath/$BIN_MAQUINA" --verificar "$TMPDIR/pub" "$VERSAO"); then
+            echo "      ❌ A versão baixada não passou na conferência; nada foi trocado."
+            echo "         Para instalar do zero, apague a pasta esdeath/ e rode de novo."
+            exit 1
+        fi
+    fi
     # Copia binário e scripts
     mkdir -p "$SCRIPT_DIR/esdeath"
     if [ ! -f "$TMPDIR/pub/esdeath/$BIN_MAQUINA" ]; then
-        echo "      ❌ A versão publicada ainda não tem o bot para $(uname -m)."
+        echo "      ❌ A versão baixada não tem o bot para $(uname -m)."
         exit 1
     fi
     for b in esdeath-bot esdeath-bot-aarch64; do
         [ -f "$TMPDIR/pub/esdeath/$b" ] || continue
-        cp "$TMPDIR/pub/esdeath/$b" "$SCRIPT_DIR/esdeath/$b"
-        chmod +x "$SCRIPT_DIR/esdeath/$b"
+        # Por rename: `cp` por cima do binário de um bot ligado dá "Text file busy".
+        cp "$TMPDIR/pub/esdeath/$b" "$SCRIPT_DIR/esdeath/$b.new.$$"
+        chmod +x "$SCRIPT_DIR/esdeath/$b.new.$$"
+        mv -f "$SCRIPT_DIR/esdeath/$b.new.$$" "$SCRIPT_DIR/esdeath/$b"
     done
     cp "$TMPDIR/pub/esdeath/bot_config.json.template" "$SCRIPT_DIR/esdeath/bot_config.json.template"
     # Sem o `.version`, a 1ª atualização não tem com o que conferir a assinatura.
@@ -99,6 +133,13 @@ if [ ! -f "$SCRIPT_DIR/esdeath/$BIN_MAQUINA" ]; then
     for f in start.sh atualizar.sh; do
         [ ! -f "$SCRIPT_DIR/$f" ] && cp "$TMPDIR/pub/$f" "$SCRIPT_DIR/$f" && chmod +x "$SCRIPT_DIR/$f"
     done
+    # Jogos, mídias, frases e respostas prontas: o bot lê do disco. Só o que
+    # falta. `cp -n` não serve: conforme o sistema, sai com erro ao pular arquivo.
+    (cd "$TMPDIR/pub" && find dados -type f) | while IFS= read -r f; do
+        [ -e "$SCRIPT_DIR/$f" ] && continue
+        mkdir -p "$SCRIPT_DIR/$(dirname "$f")"
+        cp "$TMPDIR/pub/$f" "$SCRIPT_DIR/$f" || echo "      ! não consegui copiar $f"
+    done || true
     echo "      Arquivos baixados."
     echo ""
 else

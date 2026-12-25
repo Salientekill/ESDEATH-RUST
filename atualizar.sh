@@ -24,9 +24,10 @@ DEV_BIN="$SCRIPT_DIR/target/$ALVO_DEV/release/esdeath-bot"
 # CANCELA a atualização. Abaixo da 3.31 o binário não conhece --verificar e,
 # pior, trata flag desconhecida subindo o bot — então nem é chamado.
 VERSAO_COM_VERIFICADOR="3.31"
-versao_instalada() {
-    printf '%s' "${CURRENT:-}" | tr -d '[:space:]' | sed 's/^v//' | grep -oE '^[0-9]+\.[0-9]+' || true
+versao_de() {
+    printf '%s' "${1:-}" | tr -d '[:space:]' | sed 's/^v//' | grep -oE '^[0-9]+\.[0-9]+' || true
 }
+versao_instalada() { versao_de "${CURRENT:-}"; }
 instalada_confere() {
     local v
     v=$(versao_instalada)
@@ -52,16 +53,38 @@ conferir_assinatura() {
     return 1
 }
 
+# Sem versão pedida vem a mais nova publicada, e a API recusa versão grande
+# acima da que a chave libera: o bot ficaria parado. $1 = versão baixada.
+barrar_versao_grande() {
+    local nova atual ultima
+    nova=$(versao_de "$1"); nova="${nova%%.*}"
+    atual=$(versao_instalada); atual="${atual%%.*}"
+    if [ -z "$nova" ] || [ -z "$atual" ] || [ "$nova" -le "$atual" ]; then return 0; fi
+    # O bot repassa ao dono só a linha do ERRO.
+    echo "ERRO: a versão nova é a $1, e a chave precisa liberar a versão $nova; nada foi trocado. Se já libera: bash atualizar.sh $1"
+    ultima=$(sed -n "s/.*\"$atual\":\"\([^\"]*\)\".*/\1/p" "$TMPDIR/pub/versions.json" 2>/dev/null | head -1)
+    if [ -n "$ultima" ] && [ "${ultima#v}" != "${CURRENT#v}" ]; then
+        echo "Para ficar na versão $atual, com as últimas correções: bash atualizar.sh $ultima"
+    fi
+    echo "Na dúvida, mande atualizarbot no privado do bot: ele confere a chave e instala a mais nova que ela libera."
+    return 1
+}
+
 # A versão nova fica "em teste" até o bot passar 3 min de pé (ele apaga a
 # marca); se cair 3 vezes antes disso, o start.sh volta para `de`. Marca velha
-# de outra troca sai sempre; reinstalar a mesma versão não marca nada (o
-# rollback acusaria como ruim a versão que está rodando).
+# de outra troca sai sempre. Reinstalar a versão que está em teste recomeça a
+# contagem e mantém o `de`: sem a marca, o rollback automático deixava de agir.
+# Fora do teste, reinstalar não marca nada (acusaria a versão que está rodando).
 marcar_em_teste() {
+    local marca="$SCRIPT_DIR/.backups/em_teste" de="$CURRENT"
+    if [ "$CURRENT" = "$NEW" ] && [ "$(sed -n 's/^para=//p' "$marca" 2>/dev/null | head -1)" = "$NEW" ]; then
+        de=$(sed -n 's/^de=//p' "$marca" | head -1)
+    fi
     # Recado de rollback de outra troca: o binário que o consumiria pode nem existir mais.
-    rm -f "$SCRIPT_DIR/.backups/em_teste" "$SCRIPT_DIR/.backups/rollback_feito"
-    [ "$CURRENT" != "$NEW" ] || return 0
-    [ -f "$SCRIPT_DIR/.backups/$NOME_BIN.$CURRENT" ] || return 0
-    printf 'de=%s\npara=%s\nquedas=0\n' "$CURRENT" "$NEW" > "$SCRIPT_DIR/.backups/em_teste"
+    rm -f "$marca" "$SCRIPT_DIR/.backups/rollback_feito"
+    [ "$de" != "$NEW" ] || return 0
+    [ -f "$SCRIPT_DIR/.backups/$NOME_BIN.$de" ] || return 0
+    printf 'de=%s\npara=%s\nquedas=0\n' "$de" "$NEW" > "$marca"
 }
 
 # Script novo entra por rename: o bash lê o script aos pedaços, e `cp` por cima
@@ -194,18 +217,11 @@ mesclar_dados() {
     # antiga registrada — pior que ficar sem uma brincadeira.
     return 0
 }
-# Backup, download, conferência e troca — o caminho único dos modos `auto` e
+# Download, conferência, backup e troca — o caminho único dos modos `auto` e
 # `update` (eram duas cópias, e a correção do temporário entrou só numa).
 instalar_versao() {
+    local baixada="" copia="" f
     limpar_pid_velho
-    if [ -f "$BIN" ]; then
-        mkdir -p "$SCRIPT_DIR/.backups"
-        # Explícito: chamada como `instalar_versao || exit`, a função roda sem
-        # `set -e`, e trocar sem backup tiraria o caminho de volta.
-        cp "$BIN" "$SCRIPT_DIR/.backups/$NOME_BIN.${CURRENT}" \
-            || { echo "ERRO: não consegui guardar o binário atual (disco cheio?)."; return 1; }
-        ls -t "$SCRIPT_DIR/.backups"/"$NOME_BIN".* 2>/dev/null | tail -n +2 | xargs rm -f 2>/dev/null || true
-    fi
     criar_temporario || { echo "ERRO: não consegui criar a pasta temporária em $SCRIPT_DIR."; return 1; }
     echo "Baixando atualizacao${TARGET_TAG:+ (tag $TARGET_TAG)}..."
     local ramo=()
@@ -216,22 +232,39 @@ instalar_versao() {
         echo "ERRO: a versão baixada não tem o bot para esta máquina ($(uname -m)); nada foi trocado."
         return 1
     fi
+    [ -f "$TMPDIR/pub/.version" ] && baixada=$(tr -d '[:space:]' < "$TMPDIR/pub/.version")
     # Não instalar binário cuja versão não corresponde à tag solicitada.
-    if [ -n "$TARGET_TAG" ]; then
-        if [ ! -f "$TMPDIR/pub/.version" ]; then
+    if [ -z "$TARGET_TAG" ]; then
+        barrar_versao_grande "$baixada" || return 1
+    else
+        if [ -z "$baixada" ]; then
             echo "ERRO: release sem .version; nenhuma troca realizada."
             return 1
         fi
-        local baixada
-        baixada=$(tr -d '[:space:]' < "$TMPDIR/pub/.version")
         if [ "$baixada" != "$TARGET_TAG" ] && [ "$baixada" != "${TARGET_TAG#v}" ]; then
             echo "ERRO: solicitada $TARGET_TAG, mas o repositório informa '$baixada'. Nada foi trocado."
             return 1
         fi
     fi
     conferir_assinatura "$TMPDIR/pub" || return 1
+    # Só agora, e só trocando de versão: guardar antes de baixar apagava a única
+    # cópia da versão anterior quando a atualização falhava ou era da mesma versão.
+    if [ -f "$BIN" ] && [ "${baixada#v}" != "$(printf '%s' "${CURRENT#v}" | tr -d '[:space:]')" ]; then
+        copia="$SCRIPT_DIR/.backups/$NOME_BIN.$CURRENT"
+        mkdir -p "$SCRIPT_DIR/.backups"
+        # Explícito: chamada como `instalar_versao || exit`, a função roda sem
+        # `set -e`, e trocar sem backup tiraria o caminho de volta.
+        cp "$BIN" "$copia" \
+            || { rm -f "$copia"; echo "ERRO: não consegui guardar o binário atual (disco cheio?)."; return 1; }
+    fi
     trocar_binario "$TMPDIR/pub/esdeath/$NOME_BIN" \
         || { echo "ERRO: não consegui trocar o binário (disco cheio?)."; return 1; }
+    # Trocado: fica só a versão que acabou de sair.
+    if [ -n "$copia" ]; then
+        for f in "$SCRIPT_DIR/.backups/$NOME_BIN".*; do
+            [ "$f" = "$copia" ] || rm -f -- "$f"
+        done
+    fi
     # O da outra arquitetura não roda aqui; vai junto para a pasta poder mudar de servidor.
     if [ -f "$TMPDIR/pub/esdeath/$OUTRO_BIN" ]; then
         trocar_binario "$TMPDIR/pub/esdeath/$OUTRO_BIN" "$SCRIPT_DIR/esdeath/$OUTRO_BIN" \
@@ -248,7 +281,12 @@ instalar_versao() {
 
     mesclar_dados
 
-    [ -f "$TMPDIR/pub/.version" ] && cp "$TMPDIR/pub/.version" "$SCRIPT_DIR/.version"
+    # Troca de uma vez: disco cheio no meio deixava o arquivo vazio, e o bot sem versão.
+    if [ -s "$TMPDIR/pub/.version" ]; then
+        cp "$TMPDIR/pub/.version" "$SCRIPT_DIR/.version.novo.$$" \
+            && mv -f "$SCRIPT_DIR/.version.novo.$$" "$SCRIPT_DIR/.version" \
+            || { rm -f "$SCRIPT_DIR/.version.novo.$$"; echo "   ! não consegui registrar a versão nova"; }
+    fi
     NEW=$(cat "$SCRIPT_DIR/.version" 2>/dev/null || echo "desconhecida")
     marcar_em_teste
     echo "Atualizado: $CURRENT -> $NEW"
@@ -317,6 +355,7 @@ fi
 # Tag alvo (ex: v1.138) passada pelo gate de versão do bot. Vazio = main (latest).
 # Clonar a tag garante que um cliente do major 1 baixe o binário v1.x mesmo
 # quando o main já está no v2.x — sem isso ele se brickaria (API rejeita EV2).
+# Sem tag, quem segura a troca de major é `barrar_versao_grande`.
 TARGET_TAG="${DIRECT_TAG:-${2:-}}"
 if [ -n "$TARGET_TAG" ]; then
     if [[ "$TARGET_TAG" =~ ^[vV]?([0-9]+\.[0-9]+(\.[0-9]+)?)$ ]]; then
@@ -328,6 +367,7 @@ if [ -n "$TARGET_TAG" ]; then
 fi
 
 CURRENT=$(cat "$SCRIPT_DIR/.version" 2>/dev/null || echo "nenhuma")
+[ -n "$CURRENT" ] || CURRENT="nenhuma"
 # Sem `.version` (instalação copiada à mão, arquivo apagado), a versão vem do
 # próprio binário: `--version` existe desde muito antes do verificador (3.31),
 # e só uma resposta no formato dele vale.

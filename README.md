@@ -318,13 +318,22 @@ Não precisa enviar arquivo nem clonar nada: basta a imagem do servidor ter
 - **Depois:** só liga o bot. Para atualizar, use `!atualizarbot` no privado do bot.
 - Não use `bash atualizar.sh` como comando de inicialização: ele atualiza e
   termina, e o servidor desliga.
+- **A sua chave não libera a versão mais nova?** O bot avisa no console e não liga.
+  Troque a linha por esta, com a versão que a sua chave libera, ligue uma vez e
+  depois volte para a de cima:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Salientekill/ESDEATH-RUST/main/setup.sh && bash setup.sh v4.26; bash start.sh
+```
 
 ## 🔧 Comandos do terminal
 
 | Comando | O que faz |
 |---|---|
 | `bash start.sh` | Liga o bot. Se ele cair, volta sozinho |
-| `bash atualizar.sh` | Baixa a versão nova e reinicia. Os seus dados não são apagados |
+| `bash atualizar.sh` | Baixa a versão nova e reinicia. Os seus dados não são apagados. Não troca de versão grande (quando muda o primeiro número): para isso a sua chave precisa liberar, e o `!atualizarbot` confere |
+| `bash atualizar.sh v4.26` | Instala a versão que você escolher, igual ou mais nova que a sua. Só peça uma que a sua chave libera |
+| `bash setup.sh v4.26` | Instala a versão que você escolher, mesmo mais antiga. Os seus dados não são apagados |
 | `bash start.sh rollback` | Volta para a versão anterior, se a nova der problema |
 | `bash start.sh reset` | Desconecta o WhatsApp para conectar de novo, até com outro número |
 | `bash start.sh debug` | Liga com registro detalhado, para mandar ao suporte |
